@@ -1,0 +1,1111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3D8BBBAC Monster Data Viewer</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Segoe UI", sans-serif;
+      background: #101419;
+      color: #e8edf2;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; }
+    header {
+      padding: 12px clamp(8px, 1vw, 20px);
+      border-bottom: 1px solid #29313a;
+      background: #171d24;
+    }
+    h1 { margin: 0; font-size: 22px; }
+    .subtitle { margin-top: 5px; color: #9ba8b5; font-size: 13px; }
+    main { padding: 12px clamp(8px, 1vw, 20px) 30px; }
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      margin: 0 auto 12px;
+      max-width: 1800px;
+    }
+    .picker { display: grid; gap: 5px; flex: 1; min-width: 0; }
+    .folder-row { display: flex; gap: 7px; }
+    .folder-row select { flex: 1; min-width: 0; }
+    .folder-label { color: #8996a3; font-size: 11px; overflow-wrap: anywhere; }
+    label { color: #aab6c2; font-size: 12px; font-weight: 600; }
+    select, button {
+      min-height: 38px;
+      border: 1px solid #3b4652;
+      border-radius: 6px;
+      background: #202832;
+      color: #eef3f8;
+      font: inherit;
+      padding: 6px 10px;
+    }
+    select:focus, button:focus-visible { outline: 2px solid #63b3ed; outline-offset: 2px; }
+    button { cursor: pointer; }
+    button:hover { background: #2a3541; }
+    #status { min-height: 20px; margin: 0 auto 12px; max-width: 1800px; color: #aab6c2; font-size: 13px; }
+    #status.error { color: #ff9a9a; }
+    .columns {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      gap: 14px;
+      margin: auto;
+      max-width: 1800px;
+    }
+    .panel {
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid #303a45;
+      border-radius: 8px;
+      background: #171d24;
+    }
+    .panel-head { padding: 14px; border-bottom: 1px solid #303a45; }
+    .panel-head h2 { margin: 0 0 3px; font-size: 20px; }
+    .source { color: #95a2af; font-size: 11px; overflow-wrap: anywhere; }
+    .health {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-top: 12px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: #263c32;
+      color: #b6f0ca;
+    }
+    .health-input {
+      width: 110px;
+      border: 1px solid #527564;
+      border-radius: 5px;
+      padding: 4px 6px;
+      background: #111a15;
+      color: #d7ffe4;
+      font: 600 18px Consolas, monospace;
+    }
+    .panel-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .save-button { border-color: #3b805e; background: #234b36; }
+    .save-button:hover { background: #2d6547; }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      padding: 10px 14px;
+      border-bottom: 1px solid #303a45;
+    }
+    .summary-item { color: #9ba8b5; font-size: 11px; }
+    .summary-item strong { display: block; margin-top: 3px; color: #e8edf2; font-size: 13px; }
+    .section-list { padding: 6px 10px 10px; }
+    details { border-bottom: 1px solid #2b333d; }
+    details:last-child { border-bottom: 0; }
+    summary { padding: 10px 4px; cursor: pointer; font-size: 13px; font-weight: 600; }
+    summary:hover { color: #8bc7ff; }
+    .section-content { padding: 0 4px 12px; }
+    .editable-tag, .readonly-tag {
+      margin-left: 8px;
+      color: #9ba8b5;
+      font-size: 10px;
+      font-weight: 400;
+    }
+    .editable-tag { color: #9ad8b3; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 6px 7px; border-bottom: 1px solid #2b333d; text-align: left; }
+    th { color: #aab6c2; font-weight: 600; }
+    td:last-child { font-family: Consolas, monospace; overflow-wrap: anywhere; }
+    pre {
+      max-height: 360px;
+      overflow: auto;
+      margin: 0;
+      padding: 10px;
+      border: 1px solid #2d3742;
+      border-radius: 6px;
+      background: #11161b;
+      color: #d3e2ef;
+      font: 11px/1.5 Consolas, monospace;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .health-input:focus, .editor-input:focus { outline: 2px solid #63b3ed; outline-offset: 1px; }
+    .edit-hint { margin: 0 0 7px; color: #95a2af; font-size: 11px; }
+    .editor-table-wrap { max-width: 100%; overflow-x: auto; margin: 6px 0 10px; }
+    table.editor-table { width: max-content; min-width: 100%; font-size: 11px; }
+    .editor-table th, .editor-table td { padding: 3px 4px; white-space: nowrap; }
+    .editor-table .row-label { color: #aab6c2; font-family: Consolas, monospace; }
+    .editor-input {
+      width: 72px;
+      min-height: 29px;
+      border: 1px solid #3b4652;
+      border-radius: 4px;
+      padding: 3px 5px;
+      background: #11161b;
+      color: #d3e2ef;
+      font: 12px Consolas, monospace;
+    }
+    .editor-input.byte-input { width: 54px; }
+    .empty { color: #8996a3; font-size: 12px; }
+    @media (max-width: 850px) {
+      .columns { grid-template-columns: minmax(0, 1fr); }
+      .toolbar { flex-wrap: wrap; }
+      .picker { flex-basis: calc(50% - 34px); }
+    }
+    @media (max-width: 520px) {
+      .toolbar { align-items: stretch; }
+      .picker { flex-basis: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>3D8BBBAC Monster Data Viewer</h1>
+    <div class="subtitle">Open this file directly. Imported folders are saved in this browser for later reloads; the browser does not expose absolute folder paths. Edits download as separate copies.</div>
+  </header>
+  <main>
+    <div class="toolbar">
+      <div class="picker">
+        <label for="monster-a">Monster 1</label>
+        <div class="folder-row">
+          <select id="monster-a" disabled><option>Import a folder first</option></select>
+          <button id="choose-folder-a" type="button">Choose folder</button>
+          <input id="folder-a" type="file" webkitdirectory multiple hidden>
+        </div>
+        <div id="folder-label-a" class="folder-label">No folder imported</div>
+      </div>
+      <div class="picker">
+        <label for="monster-b">Monster 2</label>
+        <div class="folder-row">
+          <select id="monster-b" disabled><option>Import a folder first</option></select>
+          <button id="choose-folder-b" type="button">Choose folder</button>
+          <input id="folder-b" type="file" webkitdirectory multiple hidden>
+        </div>
+        <div id="folder-label-b" class="folder-label">No folder imported</div>
+      </div>
+    </div>
+    <div id="status" role="status">Choose a folder for each monster.</div>
+    <div class="columns">
+      <section id="panel-a" class="panel" aria-label="Left monster data"></section>
+      <section id="panel-b" class="panel" aria-label="Right monster data"></section>
+    </div>
+  </main>
+  <script>
+    const POINTER_FIELDS = [
+      ["partBreakValues", 0x14], ["tailCut", 0x18], ["normalHitzones", 0x1c],
+      ["secondaryHitzones", 0x20], ["monsterVision", 0x24], ["unknown28", 0x28],
+      ["unknown2c", 0x2c], ["stamina", 0x30], ["staminaTrapsFlash", 0x34],
+      ["enrage", 0x38], ["unknown3c", 0x3c], ["staminaRelated", 0x40],
+      ["poison", 0x44], ["sleep", 0x48], ["paralysis", 0x4c], ["stun", 0x50],
+      ["fatigue", 0x54], ["jump", 0x58], ["mount", 0x5c], ["captureDying", 0x60],
+      ["explosion", 0x64], ["unknown68", 0x68], ["attackDataOffsets", 0x6c],
+      ["attackData", 0x70], ["mountingData", 0x74], ["hunterPosition", 0x78],
+      ["unknown7c", 0x7c], ["apexFrenzy", 0x80], ["unknown84", 0x84],
+      ["secondRageMode", 0x88],
+    ];
+    const COMMON_STATUS_FIELD_LABELS = [
+      "Base", "TimerForDecrease", "Decrease", "Duration", "Scaling", "Max",
+    ];
+    const HITZONE_FIELD_LABELS = [
+      "Cut", "Impact", "Shot", "Fire", "Water", "Ice", "Thunder", "Dragon", "Stun", "Fatigue",
+    ];
+    const RAGE_FIELD_LABELS = {
+      leadingUInt16s: ["DamageForTrigger", "TimerEnd"],
+      remainingFloat32s: ["SpeedMultiplier", "DamageMultiplier", "DefenseMultiplier"],
+    };
+    const APEX_FRENZY_FIELD_LABELS = [
+      null, null, null, null, null, null, null, "SpeedMultiplier", null, "SpeedMultiplier",
+    ];
+    const RECORD_DEFINITIONS = {
+      partBreakValues: { format: "byteRecords", count: 8, size: 10, byteLength: 80 },
+      tailCut: { format: "bytes", byteLength: 4 },
+      normalHitzones: {
+        format: "byteRecords", count: 8, size: 10, byteLength: 80,
+        fieldLabels: HITZONE_FIELD_LABELS,
+      },
+      secondaryHitzones: {
+        format: "byteRecords", count: 8, size: 10, byteLength: 80,
+        fieldLabels: HITZONE_FIELD_LABELS,
+      },
+      monsterVision: { format: "monsterVision", size: 28 },
+      unknown28: { format: "float32" },
+      unknown2c: { format: "float32" },
+      stamina: { format: "uint32", byteLength: 8 },
+      staminaTrapsFlash: { format: "uint32", byteLength: 12 },
+      enrage: { format: "enrage", byteLength: 56, fieldLabels: RAGE_FIELD_LABELS },
+      secondRageMode: { format: "enrage", byteLength: 56, fieldLabels: RAGE_FIELD_LABELS },
+      unknown3c: { format: "float32", byteLength: 4 },
+      staminaRelated: { format: "uint32", byteLength: 12 },
+      poison: {
+        format: "uint16", byteLength: 16,
+        fieldLabels: [...COMMON_STATUS_FIELD_LABELS, "Damage", "TimerForDamage"],
+      },
+      sleep: { format: "uint16", byteLength: 12, fieldLabels: COMMON_STATUS_FIELD_LABELS },
+      paralysis: { format: "uint16", byteLength: 12, fieldLabels: COMMON_STATUS_FIELD_LABELS },
+      stun: { format: "uint16", byteLength: 12, fieldLabels: COMMON_STATUS_FIELD_LABELS },
+      fatigue: { format: "uint16", byteLength: 12, fieldLabels: COMMON_STATUS_FIELD_LABELS },
+      jump: { format: "uint16", byteLength: 12, fieldLabels: COMMON_STATUS_FIELD_LABELS },
+      mount: { format: "uint16", byteLength: 12, fieldLabels: COMMON_STATUS_FIELD_LABELS },
+      captureDying: {
+        format: "captureDying", byteLength: 12,
+        fieldLabels: { leadingUInt16: "BlastDmg (UInt16)" },
+      },
+      explosion: { format: "bytes", byteLength: 176 },
+      unknown68: { format: "uint32", byteLength: 16 },
+      attackDataOffsets: { format: "uint32" },
+      mountingData: { format: "byteRecords", size: 24 },
+      hunterPosition: { format: "bytes", byteLength: 72 },
+      apexFrenzy: {
+        format: "float32", byteLength: 40, preserveNaN: true,
+        fieldLabels: APEX_FRENZY_FIELD_LABELS,
+      },
+    };
+    const OFFSET_RECORD_SECTIONS = new Set([
+      "stamina", "staminaTrapsFlash", "staminaRelated", "unknown68", "attackDataOffsets",
+    ]);
+
+    function assertRange(bytes, offset, length, label) {
+      if (offset < 0 || length < 0 || offset + length > bytes.length) {
+        throw new RangeError(label + " at 0x" + offset.toString(16) +
+          " exceeds file size 0x" + bytes.length.toString(16));
+      }
+    }
+
+    function getSectionLength(bytes, pointers, name) {
+      const offset = pointers[name];
+      const following = Object.values(pointers).filter(target => target !== null && target > offset);
+      const nextOffset = following.length ? Math.min(...following) : bytes.length;
+      const definition = RECORD_DEFINITIONS[name];
+      if (definition && definition.byteLength !== undefined) {
+        if (offset + definition.byteLength > nextOffset) {
+          throw new RangeError(name + " section overlaps the next section");
+        }
+        return definition.byteLength;
+      }
+      return nextOffset - offset;
+    }
+
+    function decodeKnownSection(bytes, view, offset, length, definition, label) {
+      if (definition.byteLength !== undefined && length !== definition.byteLength) {
+        throw new RangeError(label + " has length " + length +
+          "; expected " + definition.byteLength);
+      }
+      if (definition.format === "byteRecords") {
+        if (length % definition.size !== 0) {
+          throw new RangeError(label + " length is not divisible by record size " + definition.size);
+        }
+        const count = definition.count === undefined ? length / definition.size : definition.count;
+        if (count * definition.size !== length) throw new RangeError(label + " has an unexpected record count");
+        assertRange(bytes, offset, length, label);
+        return Array.from({ length: count }, (_, recordIndex) =>
+          Array.from(bytes.subarray(offset + recordIndex * definition.size, offset + (recordIndex + 1) * definition.size)),
+        );
+      }
+      if (definition.format === "monsterVision") {
+        if (length % definition.size !== 0) {
+          throw new RangeError(label + " length is not divisible by record size " + definition.size);
+        }
+        assertRange(bytes, offset, length, label);
+        return Array.from({ length: length / definition.size }, (_, index) => {
+          const position = offset + index * definition.size;
+          return {
+            leadingUInt16s: [view.getUint16(position, true), view.getUint16(position + 2, true)],
+            float32Values: Array.from({ length: 4 }, (_, i) => view.getFloat32(position + 4 + i * 4, true)),
+            trailingUInt16s: Array.from({ length: 4 }, (_, i) => view.getUint16(position + 20 + i * 2, true)),
+          };
+        });
+      }
+      if (definition.format === "bytes") {
+        assertRange(bytes, offset, length, label);
+        return Array.from(bytes.subarray(offset, offset + length));
+      }
+      if (["uint16", "uint32", "float32"].includes(definition.format)) {
+        const width = definition.format === "uint16" ? 2 : 4;
+        if (length % width !== 0) throw new RangeError(label + " length is not divisible by value size " + width);
+        assertRange(bytes, offset, length, label);
+        return Array.from({ length: length / width }, (_, index) => {
+          const position = offset + index * width;
+          if (definition.format === "uint16") return view.getUint16(position, true);
+          if (definition.format === "uint32") return view.getUint32(position, true);
+          return view.getFloat32(position, true);
+        });
+      }
+      if (definition.format === "enrage") {
+        assertRange(bytes, offset, length, label);
+        return {
+          leadingUInt16s: [view.getUint16(offset, true), view.getUint16(offset + 2, true)],
+          remainingFloat32s: Array.from({ length: (length - 4) / 4 }, (_, i) =>
+            view.getFloat32(offset + 4 + i * 4, true),
+          ),
+        };
+      }
+      if (definition.format === "captureDying") {
+        assertRange(bytes, offset, length, label);
+        return {
+          leadingUInt16: view.getUint16(offset, true),
+          remainingBytes: Array.from(bytes.subarray(offset + 2, offset + length)),
+        };
+      }
+      throw new Error('Unsupported section format "' + definition.format + '" for ' + label);
+    }
+
+    function decodeMonsterBuffer(input, source) {
+      const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+      assertRange(bytes, 0, 0x8c, "Header");
+      if (bytes[0] !== 0x65 || bytes[1] !== 0x74 || bytes[2] !== 0x64 || bytes[3] !== 0) {
+        throw new Error(source + " has an unexpected 3D8BBBAC magic value");
+      }
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const pointers = Object.fromEntries(POINTER_FIELDS.map(([name, fieldOffset]) => {
+        const target = view.getUint32(fieldOffset, true);
+        if (target !== 0) assertRange(bytes, target, 0, name + " section");
+        return [name, target === 0 ? null : target];
+      }));
+      const records = {};
+      for (const [name, definition] of Object.entries(RECORD_DEFINITIONS)) {
+        const offset = pointers[name];
+        records[name] = offset === null ? null : decodeKnownSection(
+          bytes, view, offset, getSectionLength(bytes, pointers, name), definition, name,
+        );
+      }
+      return {
+        source,
+        fileSize: bytes.length,
+        header: {
+          version: view.getUint32(0x04, true),
+          metadata: [view.getUint16(0x08, true), view.getUint16(0x0a, true), view.getUint32(0x0c, true)],
+          health: view.getUint32(0x10, true),
+        },
+        pointers,
+        records,
+      };
+    }
+
+    function editError(message) {
+      throw new Error(message);
+    }
+
+    function assertArray(value, length, label) {
+      if (!Array.isArray(value) || value.length !== length) {
+        editError(label + " must be an array with " + length + " values");
+      }
+    }
+
+    function writeIntegerValues(view, values, offset, width, max, label) {
+      values.forEach((value, index) => {
+        if (!Number.isInteger(value) || value < 0 || value > max) {
+          editError(label + "[" + index + "] must be an integer from 0 to " + max);
+        }
+        const position = offset + index * width;
+        if (width === 1) view.setUint8(position, value);
+        else if (width === 2) view.setUint16(position, value, true);
+        else view.setUint32(position, value, true);
+      });
+    }
+
+    function writeFloatValues(view, values, offset, label) {
+      values.forEach((value, index) => {
+        if (typeof value !== "number" || !Number.isFinite(value) || !Number.isFinite(Math.fround(value))) {
+          editError(label + "[" + index + "] must be a finite float32 value");
+        }
+        view.setFloat32(offset + index * 4, value, true);
+      });
+    }
+
+    function encodeKnownSection(value, definition, byteLength, label, originalSection) {
+      const encoded = new Uint8Array(byteLength);
+      const view = new DataView(encoded.buffer);
+      if (definition.format === "bytes") {
+        assertArray(value, byteLength, label);
+        writeIntegerValues(view, value, 0, 1, 0xff, label);
+      } else if (definition.format === "byteRecords") {
+        assertArray(value, byteLength / definition.size, label);
+        value.forEach((record, index) => {
+          assertArray(record, definition.size, label + "[" + index + "]");
+          writeIntegerValues(view, record, index * definition.size, 1, 0xff, label + "[" + index + "]");
+        });
+      } else if (definition.format === "monsterVision") {
+        assertArray(value, byteLength / definition.size, label);
+        value.forEach((record, index) => {
+          const position = index * definition.size;
+          assertArray(record.leadingUInt16s, 2, label + "[" + index + "].leadingUInt16s");
+          assertArray(record.float32Values, 4, label + "[" + index + "].float32Values");
+          assertArray(record.trailingUInt16s, 4, label + "[" + index + "].trailingUInt16s");
+          writeIntegerValues(view, record.leadingUInt16s, position, 2, 0xffff, label + "[" + index + "].leadingUInt16s");
+          writeFloatValues(view, record.float32Values, position + 4, label + "[" + index + "].float32Values");
+          writeIntegerValues(view, record.trailingUInt16s, position + 20, 2, 0xffff, label + "[" + index + "].trailingUInt16s");
+        });
+      } else if (definition.format === "uint16") {
+        assertArray(value, byteLength / 2, label);
+        writeIntegerValues(view, value, 0, 2, 0xffff, label);
+      } else if (definition.format === "float32") {
+        assertArray(value, byteLength / 4, label);
+        if (definition.preserveNaN) {
+          if (!originalSection || originalSection.length !== byteLength) {
+            editError(label + " requires its original bytes to preserve non-finite values");
+          }
+          encoded.set(originalSection);
+          const originalView = new DataView(
+            originalSection.buffer, originalSection.byteOffset, originalSection.byteLength,
+          );
+          value.forEach((item, index) => {
+            const originalValue = originalView.getFloat32(index * 4, true);
+            if ((item === null || Number.isNaN(item)) && Number.isNaN(originalValue)) return;
+            writeFloatValues(view, [item], index * 4, label + "[" + index + "]");
+          });
+        } else {
+          writeFloatValues(view, value, 0, label);
+        }
+      } else if (definition.format === "enrage") {
+        assertArray(value.leadingUInt16s, 2, label + ".leadingUInt16s");
+        assertArray(value.remainingFloat32s, (byteLength - 4) / 4, label + ".remainingFloat32s");
+        writeIntegerValues(view, value.leadingUInt16s, 0, 2, 0xffff, label + ".leadingUInt16s");
+        writeFloatValues(view, value.remainingFloat32s, 4, label + ".remainingFloat32s");
+      } else if (definition.format === "captureDying") {
+        if (!Number.isInteger(value.leadingUInt16) || value.leadingUInt16 < 0 || value.leadingUInt16 > 0xffff) {
+          editError(label + ".leadingUInt16 must be an integer from 0 to 65535");
+        }
+        assertArray(value.remainingBytes, byteLength - 2, label + ".remainingBytes");
+        view.setUint16(0, value.leadingUInt16, true);
+        writeIntegerValues(view, value.remainingBytes, 2, 1, 0xff, label + ".remainingBytes");
+      } else {
+        editError(label + " does not have a supported editable format");
+      }
+      return encoded;
+    }
+
+    function createEditedMonsterBuffer(source, edits) {
+      const original = Uint8Array.from(source);
+      const decoded = decodeMonsterBuffer(original, "imported data");
+      const edited = original.slice();
+      const view = new DataView(edited.buffer);
+      for (const [name, value] of Object.entries(edits)) {
+        if (name === "health") {
+          if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) {
+            editError("health must be an integer from 0 to 4294967295");
+          }
+          view.setUint32(0x10, value, true);
+          continue;
+        }
+        if (OFFSET_RECORD_SECTIONS.has(name)) editError(name + " contains file offsets and is read-only");
+        const definition = RECORD_DEFINITIONS[name];
+        if (!definition) editError('Unknown or non-editable data section "' + name + '"');
+        const offset = decoded.pointers[name];
+        if (offset === null) editError(name + " is absent in the imported file");
+        const length = getSectionLength(original, decoded.pointers, name);
+        const originalSection = original.subarray(offset, offset + length);
+        edited.set(encodeKnownSection(value, definition, length, name, originalSection), offset);
+      }
+      return edited;
+    }
+
+    const statusElement = document.getElementById("status");
+    const selects = { a: document.getElementById("monster-a"), b: document.getElementById("monster-b") };
+    const panels = { a: document.getElementById("panel-a"), b: document.getElementById("panel-b") };
+    const folderInputs = { a: document.getElementById("folder-a"), b: document.getElementById("folder-b") };
+    const folderLabels = { a: document.getElementById("folder-label-a"), b: document.getElementById("folder-label-b") };
+    const chooseFolderButtons = {
+      a: document.getElementById("choose-folder-a"),
+      b: document.getElementById("choose-folder-b"),
+    };
+    const importedData = {
+      a: { folderName: "", files: {} },
+      b: { folderName: "", files: {} },
+    };
+    const drafts = Object.create(null);
+    const storageDatabaseName = "3D8BBBAC-viewer";
+
+    function openStorage() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject(new Error("This browser does not support local import storage."));
+          return;
+        }
+        const request = indexedDB.open(storageDatabaseName, 1);
+        request.onupgradeneeded = () => request.result.createObjectStore("folders");
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error("Could not open browser storage."));
+      });
+    }
+
+    async function readStoredFolders() {
+      const database = await openStorage();
+      try {
+        return await new Promise((resolve, reject) => {
+          const transaction = database.transaction("folders", "readonly");
+          const store = transaction.objectStore("folders");
+          const result = {};
+          for (const side of ["a", "b"]) {
+            const request = store.get(side);
+            request.onsuccess = () => { result[side] = request.result || null; };
+            request.onerror = () => reject(request.error || new Error("Could not read saved imports."));
+          }
+          transaction.oncomplete = () => resolve(result);
+          transaction.onerror = () => reject(transaction.error || new Error("Could not read saved imports."));
+          transaction.onabort = () => reject(transaction.error || new Error("Reading saved imports was aborted."));
+        });
+      } finally {
+        database.close();
+      }
+    }
+
+    async function storeFolder(side, folder) {
+      const database = await openStorage();
+      try {
+        await new Promise((resolve, reject) => {
+          const transaction = database.transaction("folders", "readwrite");
+          const files = Object.entries(folder.files).map(([key, file]) => ({
+            key,
+            id: file.id,
+            source: file.source,
+            bytes: file.bytes.slice().buffer,
+          }));
+          transaction.objectStore("folders").put({ folderName: folder.folderName, files }, side);
+          transaction.oncomplete = resolve;
+          transaction.onerror = () => reject(transaction.error || new Error("Could not save this folder in browser storage."));
+          transaction.onabort = () => reject(transaction.error || new Error("Saving this folder was aborted."));
+        });
+      } finally {
+        database.close();
+      }
+    }
+
+    async function restoreStoredFolders() {
+      const stored = await readStoredFolders();
+      for (const side of ["a", "b"]) {
+        const folder = stored[side];
+        if (!folder) continue;
+        const files = {};
+        for (const item of folder.files) {
+          const bytes = new Uint8Array(item.bytes);
+          const decoded = decodeMonsterBuffer(bytes, item.source);
+          files[item.key] = { id: item.id, source: item.source, bytes, decoded };
+        }
+        importedData[side] = { folderName: folder.folderName, files };
+      }
+    }
+
+    function element(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function displayValue(value) {
+      if (Array.isArray(value) && value.length && Array.isArray(value[0])) {
+        return value.map((row, index) => String(index).padStart(2, "0") + ": " + row.join(", ")).join("\n");
+      }
+      if (Array.isArray(value)) return value.join(", ");
+      return JSON.stringify(value, null, 2);
+    }
+
+    function draftKey(side, fileKey) {
+      return side + ":" + fileKey;
+    }
+
+    function setDraft(side, fileKey, field, value) {
+      const key = draftKey(side, fileKey);
+      if (!drafts[key]) drafts[key] = Object.create(null);
+      drafts[key][field] = value;
+    }
+
+    function cloneData(value) {
+      if (Array.isArray(value)) return value.map(cloneData);
+      if (value && typeof value === "object") {
+        return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, cloneData(child)]));
+      }
+      return value;
+    }
+
+    function getAtPath(value, path) {
+      return path.reduce((current, key) => current[key], value);
+    }
+
+    function setSectionDraft(side, fileKey, section, originalValue, path, rawValue) {
+      const key = draftKey(side, fileKey);
+      if (!drafts[key]) drafts[key] = Object.create(null);
+      if (!Object.prototype.hasOwnProperty.call(drafts[key], section)) drafts[key][section] = cloneData(originalValue);
+      let target = drafts[key][section];
+      for (const part of path.slice(0, -1)) target = target[part];
+      target[path[path.length - 1]] = rawValue === "" ? "" : Number(rawValue);
+    }
+
+    function createNumberInput(side, fileKey, section, originalValue, draftValue, path, type, label) {
+      const input = element("input", "editor-input" + (type === "uint8" ? " byte-input" : ""));
+      input.type = "number";
+      input.step = type === "float32" ? "any" : "1";
+      if (type !== "float32") {
+        input.min = "0";
+        input.max = type === "uint8" ? "255" : type === "uint16" ? "65535" : "4294967295";
+      }
+      const current = getAtPath(draftValue === undefined ? originalValue : draftValue, path);
+      input.value = current === null || current === undefined ? "" : String(current);
+      input.setAttribute("aria-label", label);
+      input.addEventListener("input", () =>
+        setSectionDraft(side, fileKey, section, originalValue, path, input.value),
+      );
+      return input;
+    }
+
+    function createEditorTable(container) {
+      const wrapper = element("div", "editor-table-wrap");
+      const table = element("table", "editor-table");
+      wrapper.append(table);
+      container.append(wrapper);
+      return table;
+    }
+
+    function addTableHeader(table, labels) {
+      const row = element("tr");
+      for (const label of labels) row.append(element("th", "", label));
+      table.append(row);
+    }
+
+    function appendEditorCell(row, side, fileKey, section, originalValue, draftValue, path, type, label) {
+      const cell = element("td");
+      cell.append(createNumberInput(side, fileKey, section, originalValue, draftValue, path, type, label));
+      row.append(cell);
+    }
+
+    function renderByteGrid(container, side, fileKey, section, originalValue, draftValue, bytes, pathPrefix) {
+      const table = createEditorTable(container);
+      const columns = Math.min(16, bytes.length);
+      addTableHeader(table, ["Byte offset", ...Array.from({ length: columns }, (_, index) =>
+        index.toString(16).padStart(2, "0").toUpperCase(),
+      )]);
+      for (let start = 0; start < bytes.length; start += 16) {
+        const row = element("tr");
+        row.append(element("th", "row-label", "0x" + start.toString(16).padStart(2, "0")));
+        for (let index = start; index < Math.min(start + 16, bytes.length); index++) {
+          appendEditorCell(
+            row, side, fileKey, section, originalValue, draftValue,
+            [...pathPrefix, index], "uint8", section + " byte at offset 0x" + index.toString(16),
+          );
+        }
+        table.append(row);
+      }
+    }
+
+    function renderNamedValues(container, side, fileKey, section, originalValue, draftValue, fields) {
+      const table = createEditorTable(container);
+      addTableHeader(table, ["Field", "Value"]);
+      for (const field of fields) {
+        const row = element("tr");
+        row.append(element("td", "row-label", field.label));
+        appendEditorCell(row, side, fileKey, section, originalValue, draftValue, field.path, field.type,
+          section + " " + field.label);
+        table.append(row);
+      }
+    }
+
+    function renderDataEditor(container, side, fileKey, section, value, format, draftValue) {
+      if (format === "byteRecords") {
+        const size = value.length === 0 ? 0 : value[0].length;
+        const fieldLabels = RECORD_DEFINITIONS[section].fieldLabels;
+        if (Array.isArray(fieldLabels) && fieldLabels.length !== size) {
+          throw new Error(section + " has " + size + " values per record but " +
+            fieldLabels.length + " field labels.");
+        }
+        const table = createEditorTable(container);
+        addTableHeader(table, [
+          "Record",
+          ...Array.from({ length: size }, (_, i) =>
+            Array.isArray(fieldLabels) ? fieldLabels[i] : "Byte " + (i + 1),
+          ),
+        ]);
+        value.forEach((record, recordIndex) => {
+          const row = element("tr");
+          row.append(element("th", "row-label", "Record " + String(recordIndex + 1).padStart(2, "0")));
+          record.forEach((_, valueIndex) => {
+            const valueLabel = Array.isArray(fieldLabels)
+              ? fieldLabels[valueIndex]
+              : "byte " + (valueIndex + 1);
+            appendEditorCell(
+              row, side, fileKey, section, value, draftValue, [recordIndex, valueIndex], "uint8",
+              section + " record " + (recordIndex + 1) + " " + valueLabel,
+            );
+          });
+          table.append(row);
+        });
+        return;
+      }
+      if (format === "bytes") {
+        renderByteGrid(container, side, fileKey, section, value, draftValue, value, []);
+        return;
+      }
+      if (format === "uint16" || format === "float32") {
+        const fieldLabels = RECORD_DEFINITIONS[section].fieldLabels;
+        if (format === "uint16" && Array.isArray(fieldLabels)) {
+          if (fieldLabels.length !== value.length) {
+            throw new Error(section + " has " + value.length + " values but " +
+              fieldLabels.length + " field labels.");
+          }
+          const table = createEditorTable(container);
+          addTableHeader(table, ["Field", "Value"]);
+          fieldLabels.forEach((fieldLabel, index) => {
+            const label = String(index + 1).padStart(2, "0") + ": " + fieldLabel;
+            const row = element("tr");
+            row.append(element("td", "row-label", label));
+            appendEditorCell(row, side, fileKey, section, value, draftValue, [index], format,
+              section + " " + label);
+            table.append(row);
+          });
+          return;
+        }
+        if (format === "float32" && Array.isArray(fieldLabels)) {
+          if (fieldLabels.length !== value.length) {
+            throw new Error(section + " has " + value.length + " values but " +
+              fieldLabels.length + " field labels.");
+          }
+          const table = createEditorTable(container);
+          addTableHeader(table, ["Index", "Float value"]);
+          fieldLabels.forEach((fieldLabel, index) => {
+            const indexLabel = String(index + 1).padStart(2, "0");
+            const row = element("tr");
+            row.append(element("td", "row-label", fieldLabel
+              ? indexLabel + ": " + fieldLabel
+              : indexLabel));
+            appendEditorCell(row, side, fileKey, section, value, draftValue, [index], format,
+              fieldLabel
+                ? section + " " + fieldLabel + " at index " + (index + 1)
+                : section + " value " + (index + 1));
+            table.append(row);
+          });
+          return;
+        }
+        const table = createEditorTable(container);
+        addTableHeader(table, ["Index", format === "uint16" ? "Unsigned 16-bit value" : "Float value"]);
+        value.forEach((_, index) => {
+          const row = element("tr");
+          row.append(element("td", "row-label", String(index + 1).padStart(2, "0")));
+          appendEditorCell(row, side, fileKey, section, value, draftValue, [index], format,
+            section + " value " + (index + 1));
+          table.append(row);
+        });
+        return;
+      }
+      if (format === "monsterVision") {
+        const table = createEditorTable(container);
+        addTableHeader(table, [
+          "Record", "UInt16 A", "UInt16 B", "Float 1", "Float 2", "Float 3", "Float 4",
+          "UInt16 C", "UInt16 D", "UInt16 E", "UInt16 F",
+        ]);
+        value.forEach((record, recordIndex) => {
+          const row = element("tr");
+          row.append(element("th", "row-label", "Record " + String(recordIndex + 1).padStart(2, "0")));
+          record.leadingUInt16s.forEach((_, index) => appendEditorCell(
+            row, side, fileKey, section, value, draftValue, [recordIndex, "leadingUInt16s", index],
+            "uint16", section + " record " + (recordIndex + 1) + " leading UInt16 " + (index + 1),
+          ));
+          record.float32Values.forEach((_, index) => appendEditorCell(
+            row, side, fileKey, section, value, draftValue, [recordIndex, "float32Values", index],
+            "float32", section + " record " + (recordIndex + 1) + " float " + (index + 1),
+          ));
+          record.trailingUInt16s.forEach((_, index) => appendEditorCell(
+            row, side, fileKey, section, value, draftValue, [recordIndex, "trailingUInt16s", index],
+            "uint16", section + " record " + (recordIndex + 1) + " trailing UInt16 " + (index + 1),
+          ));
+          table.append(row);
+        });
+        return;
+      }
+      if (format === "enrage") {
+        const fieldLabels = RECORD_DEFINITIONS[section].fieldLabels || {};
+        const fields = value.leadingUInt16s.map((_, index) => ({
+          label: (fieldLabels.leadingUInt16s && fieldLabels.leadingUInt16s[index]) ||
+            "Leading UInt16 " + (index + 1),
+          path: ["leadingUInt16s", index], type: "uint16",
+        })).concat(value.remainingFloat32s.map((_, index) => ({
+          label: (fieldLabels.remainingFloat32s && fieldLabels.remainingFloat32s[index]) ||
+            "Float " + (index + 1),
+          path: ["remainingFloat32s", index], type: "float32",
+        })));
+        renderNamedValues(container, side, fileKey, section, value, draftValue, fields);
+        return;
+      }
+      if (format === "captureDying") {
+        const fieldLabels = RECORD_DEFINITIONS[section].fieldLabels;
+        renderNamedValues(container, side, fileKey, section, value, draftValue, [{
+          label: (fieldLabels && fieldLabels.leadingUInt16) || "Leading UInt16",
+          path: ["leadingUInt16"], type: "uint16",
+        }]);
+        container.append(element("div", "edit-hint", "Remaining bytes"));
+        renderByteGrid(container, side, fileKey, section, value, draftValue, value.remainingBytes, ["remainingBytes"]);
+        return;
+      }
+      throw new Error("No numeric editor is defined for format " + format);
+    }
+
+    function addDataSection(container, side, fileKey, title, value, format, draftValue) {
+      const details = element("details");
+      const summary = element("summary");
+      summary.append(document.createTextNode(title));
+      const content = element("div", "section-content");
+      if (format !== undefined) {
+        summary.append(element("span", "editable-tag", " (editable)"));
+        const hints = {
+          byteRecords: "Each row is a record; cells are byte values.",
+          bytes: "Byte values are grouped into 16-byte rows by offset.",
+          uint16: "Unsigned 16-bit integer values.",
+          float32: "32-bit floating-point values.",
+          monsterVision: "Each row is a record with its integer and float fields labeled.",
+          enrage: "Leading values are unsigned 16-bit integers; remaining values are floats.",
+          captureDying: "The leading value is an unsigned 16-bit integer; remaining values are bytes.",
+        };
+        content.append(element("div", "edit-hint", hints[format] || "Edit the labeled values, then save an edited copy."));
+        renderDataEditor(content, side, fileKey, title, value, format, draftValue);
+      } else {
+        if (OFFSET_RECORD_SECTIONS.has(title)) {
+          summary.append(element("span", "readonly-tag", " (offset data - read only)"));
+        }
+        if (value === null) {
+          content.append(element("div", "empty", "No data in this file."));
+        } else {
+          const pre = element("pre");
+          pre.textContent = displayValue(value);
+          content.append(pre);
+        }
+      }
+      details.append(summary, content);
+      container.append(details);
+    }
+
+    function addPointerTable(container, pointers) {
+      const details = element("details");
+      details.open = true;
+      details.append(element("summary", "", "Section pointers"));
+      const content = element("div", "section-content");
+      const table = element("table");
+      const head = element("tr");
+      head.append(element("th", "", "Section"), element("th", "", "File offset"));
+      table.append(head);
+      for (const [name, offset] of Object.entries(pointers)) {
+        const row = element("tr");
+        row.append(element("td", "", name));
+        row.append(element("td", "", offset === null ? "None" : "0x" + offset.toString(16).padStart(4, "0")));
+        table.append(row);
+      }
+      content.append(table);
+      details.append(content);
+      container.append(details);
+    }
+
+    function normalizeEditorValue(value, label) {
+      if (Array.isArray(value)) return value.map((child, index) => normalizeEditorValue(child, label + "[" + index + "]"));
+      if (value && typeof value === "object") {
+        return Object.fromEntries(Object.entries(value).map(([key, child]) =>
+          [key, normalizeEditorValue(child, label + "." + key)],
+        ));
+      }
+      if (typeof value === "string") {
+        if (value.trim() === "") throw new Error(label + " cannot be empty.");
+        const number = Number(value);
+        if (!Number.isFinite(number)) throw new Error(label + " must be a finite number.");
+        return number;
+      }
+      return value;
+    }
+
+    async function savePanel(side, fileKey, button) {
+      const file = importedData[side].files[fileKey];
+      const currentDraft = drafts[draftKey(side, fileKey)] || {};
+      const edits = {};
+      try {
+        for (const [name, value] of Object.entries(currentDraft)) {
+          if (name === "health") {
+            if (value.trim() === "") throw new Error("Health must have a value.");
+            edits.health = Number(value);
+          } else {
+            edits[name] = normalizeEditorValue(value, name);
+          }
+        }
+        if (Object.keys(edits).length === 0) {
+          statusElement.className = "";
+          statusElement.textContent = "No edits to save for " + file.id + ".";
+          return;
+        }
+        button.disabled = true;
+        const edited = createEditedMonsterBuffer(file.bytes, edits);
+        const downloadUrl = URL.createObjectURL(new Blob([edited], { type: "application/octet-stream" }));
+        const link = element("a");
+        link.href = downloadUrl;
+        link.download = file.id + ".3D8BBBAC";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+        statusElement.className = "";
+        statusElement.textContent = "Downloaded an edited copy of " + file.id + ". Imported files remain unchanged.";
+      } catch (error) {
+        statusElement.className = "error";
+        statusElement.textContent = "Could not save the selected monster: " + error.message;
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    function renderPanel(side) {
+      const panel = panels[side];
+      const fileKey = selects[side].value;
+      const monster = importedData[side].files[fileKey];
+      if (!monster) {
+        panel.replaceChildren(element("div", "empty", "Import a folder to choose a monster file."));
+        return;
+      }
+      const draft = drafts[draftKey(side, fileKey)] || {};
+      panel.replaceChildren();
+      const head = element("div", "panel-head");
+      head.append(element("h2", "", monster.id), element("div", "source", monster.source));
+      const health = element("div", "health");
+      const healthInput = element("input", "health-input");
+      healthInput.type = "number";
+      healthInput.min = "0";
+      healthInput.max = "4294967295";
+      healthInput.step = "1";
+      healthInput.value = draft.health === undefined ? String(monster.decoded.header.health) : draft.health;
+      healthInput.setAttribute("aria-label", "Health for " + monster.id);
+      healthInput.addEventListener("input", () => setDraft(side, fileKey, "health", healthInput.value));
+      health.append(element("span", "", "Health"), healthInput);
+      head.append(health);
+      const actions = element("div", "panel-actions");
+      const saveButton = element("button", "save-button", "Save edited copy");
+      saveButton.type = "button";
+      saveButton.addEventListener("click", () => savePanel(side, fileKey, saveButton));
+      actions.append(saveButton);
+      head.append(actions);
+      panel.append(head);
+
+      const summary = element("div", "summary-grid");
+      const decoded = monster.decoded;
+      for (const [label, value] of [
+        ["Version", decoded.header.version],
+        ["File size", decoded.fileSize + " bytes"],
+        ["Header metadata", decoded.header.metadata.join(", ")],
+        ["Decoded sections", Object.values(decoded.records).filter(value => value !== null).length],
+      ]) {
+        const item = element("div", "summary-item", label);
+        item.append(element("strong", "", String(value)));
+        summary.append(item);
+      }
+      panel.append(summary);
+
+      const sections = element("div", "section-list");
+      addPointerTable(sections, decoded.pointers);
+      for (const [name, value] of Object.entries(decoded.records)) {
+        if (value !== null) {
+          const format = OFFSET_RECORD_SECTIONS.has(name) ? undefined : RECORD_DEFINITIONS[name]?.format;
+          addDataSection(sections, side, fileKey, name, value, format, draft[name]);
+        }
+      }
+      panel.append(sections);
+    }
+
+    function populateSide(side, selectedFileKey) {
+      const select = selects[side];
+      const slot = importedData[side];
+      const entries = Object.entries(slot.files).sort((left, right) =>
+        Number(left[1].id.slice(2)) - Number(right[1].id.slice(2)) || left[0].localeCompare(right[0]),
+      );
+      select.replaceChildren();
+      for (const [fileKey, monster] of entries) {
+        const option = element("option", "", monster.id + " | " + fileKey);
+        option.value = fileKey;
+        select.append(option);
+      }
+      select.disabled = entries.length === 0;
+      if (entries.length) {
+        select.value = entries.some(([fileKey]) => fileKey === selectedFileKey) ? selectedFileKey : entries[0][0];
+      } else {
+        const option = element("option", "", "Import a folder first");
+        option.value = "";
+        select.append(option);
+      }
+      folderLabels[side].textContent = slot.folderName
+        ? slot.folderName + " (" + entries.length + " monster files)"
+        : "No folder imported";
+      renderPanel(side);
+    }
+
+    async function importFolder(side, fileList) {
+      try {
+        const files = Array.from(fileList)
+          .filter(file => /^em\d{3}\.3d8bbbac$/i.test(file.name))
+          .sort((left, right) => left.webkitRelativePath.localeCompare(right.webkitRelativePath));
+        if (files.length === 0) throw new Error("The selected folder has no em###.3D8BBBAC files.");
+        if (files.length > 500) throw new Error("A folder can contain at most 500 monster files.");
+        let totalBytes = 0;
+        for (const file of files) {
+          if (file.size > 16 * 1024 * 1024) throw new Error(file.name + " exceeds 16 MiB.");
+          totalBytes += file.size;
+        }
+        if (totalBytes > 64 * 1024 * 1024) throw new Error("A folder import cannot exceed 64 MiB.");
+
+        const folderName = (files[0].webkitRelativePath || files[0].name).split("/")[0];
+        const importedFiles = {};
+        const batchSize = 6;
+        for (let start = 0; start < files.length; start += batchSize) {
+          const batch = files.slice(start, start + batchSize);
+          const decodedBatch = await Promise.all(batch.map(async file => {
+            const relativePath = file.webkitRelativePath || file.name;
+            const idMatch = file.name.match(/^(em\d{3})\.3d8bbbac$/i);
+            const bytes = new Uint8Array(await file.arrayBuffer());
+            const decoded = decodeMonsterBuffer(bytes, relativePath);
+            return [relativePath, { id: idMatch[1], source: relativePath, bytes, decoded }];
+          }));
+          for (const [key, value] of decodedBatch) importedFiles[key] = value;
+          statusElement.textContent = "Importing " + folderName + " for Monster " +
+            (side === "a" ? "1" : "2") + ": " +
+            Math.min(start + batchSize, files.length) + " of " + files.length + " files.";
+        }
+
+        for (const key of Object.keys(drafts)) {
+          if (key.startsWith(side + ":")) delete drafts[key];
+        }
+        importedData[side] = { folderName, files: importedFiles };
+        populateSide(side, "");
+        try {
+          await storeFolder(side, importedData[side]);
+          statusElement.className = "";
+          statusElement.textContent = "Imported and saved " + files.length + " monster files from " +
+            folderName + " for Monster " + (side === "a" ? "1" : "2") + ".";
+        } catch (error) {
+          statusElement.className = "error";
+          statusElement.textContent = "Imported " + files.length + " files, but could not save them in browser storage: " +
+            error.message + ". They will be lost when this page closes.";
+        }
+      } catch (error) {
+        statusElement.className = "error";
+        statusElement.textContent = "Could not import folder: " + error.message;
+      }
+    }
+
+    for (const side of ["a", "b"]) {
+      selects[side].addEventListener("change", () => renderPanel(side));
+      chooseFolderButtons[side].addEventListener("click", () => folderInputs[side].click());
+      folderInputs[side].addEventListener("change", () => {
+        const files = Array.from(folderInputs[side].files);
+        folderInputs[side].value = "";
+        importFolder(side, files);
+      });
+    }
+
+    async function initialize() {
+      try {
+        await restoreStoredFolders();
+        for (const side of ["a", "b"]) populateSide(side, "");
+        const restoredCount = ["a", "b"].filter(side =>
+          Object.keys(importedData[side].files).length > 0,
+        ).length;
+        statusElement.textContent = restoredCount
+          ? "Restored your imported folders from this browser. You can choose different folders at any time."
+          : "Choose a folder for each monster. Imports will be remembered in this browser.";
+      } catch (error) {
+        for (const side of ["a", "b"]) populateSide(side, "");
+        statusElement.className = "error";
+        statusElement.textContent = "Browser storage is unavailable or could not restore imports: " +
+          error.message + ". Imports will last only until this page is closed or reloaded.";
+      }
+    }
+
+    initialize();
+  </script>
+</body>
+</html>
